@@ -22,17 +22,25 @@
           "email": "E-post",
           "password": "Passord"
         }
+      },
+      "select": {
+        "title": "Velg ovner",
+        "description": "Velg enhetene som skal styres lokalt som ovner. Alle er valgt; fjern det som ikke er en ovn, f.eks. en smartplugg.",
+        "data": {
+          "heaters": "Ovner"
+        }
       }
     },
     "error": {
       "auth": "Innlogging feilet. Sjekk e-post og passord.",
       "parse": "Klarte ikke lese det innlimte svaret. Kopier hele JSON-en fra resultatsiden.",
-      "cannot_connect": "Får ikke kontakt med Adax-skyen. Prøv igjen senere."
+      "cannot_connect": "Får ikke kontakt med Adax-skyen. Prøv igjen senere.",
+      "none_selected": "Velg minst én ovn."
     },
     "abort": {
       "already_configured": "Denne Adax-kontoen er allerede satt opp.",
       "cannot_fetch": "Logget inn, men klarte ikke hente ovnlista. Prøv igjen.",
-      "no_heaters": "Fant ingen ovner med lokal støtte på denne kontoen."
+      "no_heaters": "Fant ingen enheter med lokal tilgang på denne kontoen."
     }
   }
 }

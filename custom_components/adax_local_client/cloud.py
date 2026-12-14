@@ -9,12 +9,29 @@ from __future__ import annotations
 
 import binascii
 import json
+import logging
 import struct
 from typing import Any
 
 import aiohttp
 
 from .const import CLOUD_BASE
+
+_LOGGER = logging.getLogger(__name__)
+
+
+def _describe(item: Any) -> Any:
+    """Beskriv et ovn-element uten hemmeligheter (aldri IP- eller passordverdier)."""
+    if not isinstance(item, dict):
+        return type(item).__name__
+    return {
+        "keys": sorted(item),
+        "has_ip": bool(item.get("ip")),
+        "has_localPassword": bool(item.get("localPassword")),
+        "type": item.get("type"),
+        "plugTargetState": item.get("plugTargetState"),
+        "plugScheduleId": item.get("plugScheduleId"),
+    }
 
 
 class AdaxCloudError(Exception):
@@ -103,26 +120,37 @@ class AdaxCloud:
         return int(obj["id"]), str(obj["privateKey"])
 
     async def heaters(self, login_id: int, private_key_hex: str) -> list[dict]:
-        """Returner [{host, password, name, id}] for hver ovn (ikke plugger)."""
+        """Returner [{host, password, name, id, type}] for hver enhet med lokal tilgang.
+
+        Ovner og plugger kan ikke skilles sikkert ut fra svaret: plugTargetState er false og
+        plugScheduleId kan være satt også for ovner. Brukeren velger derfor i config flow.
+        """
         sig = _sign_heaters_list(login_id, private_key_hex)
         raw = _unwrap(await self._post(f"/rest/heaters/list/2/{login_id}", {"signature": sig}))
         if isinstance(raw, dict):
             raw = [raw]
+        items = raw if isinstance(raw, list) else []
         out: list[dict] = []
-        for h in raw or []:
+        for h in items:
             if not isinstance(h, dict):
                 continue
             ip = h.get("ip")
             pw = h.get("localPassword")
-            # plugger (Kaffetrakteren o.l.) har plugTargetState og styres ikke som climate
-            is_plug = "plugTargetState" in h or "plugScheduleId" in h
-            if ip and pw and not is_plug:
+            if ip and pw:
                 out.append(
                     {
                         "host": str(ip),
                         "password": str(pw),
                         "name": str(h.get("name") or ip),
                         "id": h.get("id"),
+                        "type": h.get("type"),
                     }
                 )
+        if not out:
+            _LOGGER.warning(
+                "Adax-skyen svarte, men ingen ovner kunne brukes lokalt. Svar-type: %s, "
+                "elementer: %s",
+                type(raw).__name__,
+                [_describe(h) for h in items],
+            )
         return out

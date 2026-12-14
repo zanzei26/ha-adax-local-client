@@ -22,17 +22,25 @@
           "email": "E-mail",
           "password": "Password"
         }
+      },
+      "select": {
+        "title": "Choose heaters",
+        "description": "Choose the devices to control locally as heaters. All are selected; deselect anything that is not a heater, such as a smart plug.",
+        "data": {
+          "heaters": "Heaters"
+        }
       }
     },
     "error": {
       "auth": "Sign-in failed. Check your e-mail and password.",
       "parse": "Could not read the pasted response. Copy the whole JSON from the result page.",
-      "cannot_connect": "Could not reach the Adax cloud. Try again later."
+      "cannot_connect": "Could not reach the Adax cloud. Try again later.",
+      "none_selected": "Select at least one heater."
     },
     "abort": {
       "already_configured": "This Adax account is already set up.",
       "cannot_fetch": "Signed in, but could not fetch the heater list. Try again.",
-      "no_heaters": "No heaters with local support were found on this account."
+      "no_heaters": "No devices with local access were found on this account."
     }
   }
 }
