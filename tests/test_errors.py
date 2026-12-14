@@ -61,3 +61,54 @@ async def test_flow_cloud_down_vs_wrong_password(
     monkeypatch.setattr(config_flow.AdaxCloud, "login_password", wrong_password)
     result = await hass.config_entries.flow.async_configure(result["flow_id"], login)
     assert result["errors"] == {"base": "auth"}
+
+
+async def test_flow_select_step(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Alle enheter er forhåndsvalgt; brukeren kan velge bort, men ikke velge ingen."""
+    devices = [
+        {
+            "host": "192.0.2.1",
+            "password": "a",
+            "name": "Kjøkken",
+            "id": 1,
+            "type": 1,
+        },
+        {
+            "host": "192.0.2.2",
+            "password": "b",
+            "name": "Kaffe",
+            "id": 2,
+            "type": 2,
+        },
+    ]
+
+    async def login(*args, **kwargs):
+        return 208, "key"
+
+    async def heaters(*args, **kwargs):
+        return devices
+
+    monkeypatch.setattr(config_flow.AdaxCloud, "login_password", login)
+    monkeypatch.setattr(config_flow.AdaxCloud, "heaters", heaters)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "email"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"email": "a@b.c", "password": "x"}
+    )
+    assert result["step_id"] == "select"
+    schema = result["data_schema"].schema
+    key = next(iter(schema))
+    assert key.default() == ["1", "2"]
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"heaters": []})
+    assert result["errors"] == {"base": "none_selected"}
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"heaters": ["1"]})
+    assert result["type"] == "create_entry"
+    assert result["data"]["heaters"] == [
+        {"host": "192.0.2.1", "password": "a", "name": "Kjøkken", "uid": "1"}
+    ]

@@ -28,6 +28,7 @@ def _describe(item: Any) -> Any:
         "keys": sorted(item),
         "has_ip": bool(item.get("ip")),
         "has_localPassword": bool(item.get("localPassword")),
+        "type": item.get("type"),
         "plugTargetState": item.get("plugTargetState"),
         "plugScheduleId": item.get("plugScheduleId"),
     }
@@ -119,7 +120,11 @@ class AdaxCloud:
         return int(obj["id"]), str(obj["privateKey"])
 
     async def heaters(self, login_id: int, private_key_hex: str) -> list[dict]:
-        """Returner [{host, password, name, id}] for hver ovn (ikke plugger)."""
+        """Returner [{host, password, name, id, type}] for hver enhet med lokal tilgang.
+
+        Ovner og plugger kan ikke skilles sikkert ut fra svaret: plugTargetState er false og
+        plugScheduleId kan være satt også for ovner. Brukeren velger derfor i config flow.
+        """
         sig = _sign_heaters_list(login_id, private_key_hex)
         raw = _unwrap(await self._post(f"/rest/heaters/list/2/{login_id}", {"signature": sig}))
         if isinstance(raw, dict):
@@ -131,16 +136,14 @@ class AdaxCloud:
                 continue
             ip = h.get("ip")
             pw = h.get("localPassword")
-            # Plugger (kaffetrakter o.l.) har plugTargetState satt og styres ikke som climate.
-            # Sjekk verdien, ikke bare om feltet finnes: skyen kan sende feltet som null for ovner.
-            is_plug = h.get("plugTargetState") is not None or h.get("plugScheduleId") is not None
-            if ip and pw and not is_plug:
+            if ip and pw:
                 out.append(
                     {
                         "host": str(ip),
                         "password": str(pw),
                         "name": str(h.get("name") or ip),
                         "id": h.get("id"),
+                        "type": h.get("type"),
                     }
                 )
         if not out:

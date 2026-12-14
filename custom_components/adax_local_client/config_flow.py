@@ -11,6 +11,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import voluptuous as vol
 
@@ -26,6 +27,7 @@ class AdaxLocalConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._login_id: int | None = None
         self._private_key: str | None = None
+        self._devices: list[dict] = []
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return self.async_show_menu(step_id="user", menu_options=["google", "email"])
@@ -65,17 +67,43 @@ class AdaxLocalConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def _discover_and_create(self, errors: dict[str, str]) -> ConfigFlowResult:
-        """Hent ovnlista med innlogget nøkkel og opprett én entry for alle ovnene."""
+        """Hent enhetslista med innlogget nøkkel, og la brukeren velge ovnene."""
         cloud = AdaxCloud(async_get_clientsession(self.hass))
         try:
-            heaters = await cloud.heaters(self._login_id, self._private_key)
+            devices = await cloud.heaters(self._login_id, self._private_key)
         except AdaxCloudError:
             return self.async_abort(reason="cannot_fetch")
-        if not heaters:
+        if not devices:
             return self.async_abort(reason="no_heaters")
 
         await self.async_set_unique_id(str(self._login_id))
         self._abort_if_unique_id_configured()
+        self._devices = devices
+        return await self.async_step_select()
+
+    @staticmethod
+    def _key(device: dict) -> str:
+        return str(device["id"]) if device.get("id") is not None else device["host"]
+
+    async def async_step_select(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Velg hvilke enheter som er ovner (alle er forhåndsvalgt; fjern f.eks. smartplugger)."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            chosen = set(user_input[CONF_HEATERS])
+            heaters = [d for d in self._devices if self._key(d) in chosen]
+            if heaters:
+                return self._create(heaters)
+            errors["base"] = "none_selected"
+
+        options = {
+            self._key(d): d["name"] if d.get("type") is None else f"{d['name']} (type {d['type']})"
+            for d in self._devices
+        }
+        default = [self._key(d) for d in self._devices]
+        schema = vol.Schema({vol.Required(CONF_HEATERS, default=default): cv.multi_select(options)})
+        return self.async_show_form(step_id="select", data_schema=schema, errors=errors)
+
+    def _create(self, heaters: list[dict]) -> ConfigFlowResult:
         return self.async_create_entry(
             title=f"Adax lokal ({len(heaters)} ovner)",
             data={
@@ -85,7 +113,7 @@ class AdaxLocalConfigFlow(ConfigFlow, domain=DOMAIN):
                         CONF_PASSWORD: h["password"],
                         CONF_NAME: h["name"],
                         # Adax-id gir stabil unique_id selv om IP endres; IP som reserve.
-                        CONF_UID: str(h["id"]) if h.get("id") is not None else h["host"],
+                        CONF_UID: self._key(h),
                     }
                     for h in heaters
                 ]
