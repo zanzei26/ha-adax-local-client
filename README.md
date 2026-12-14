@@ -15,8 +15,9 @@ styres lokalt samtidig som de fortsatt er registrert i skyen.
 - `climate`-entitet per ovn med måltemperatur og live romtemperatur (lokal polling).
 - All styring går rett på ovnen over LAN – ingen avhengighet av Adax sine (ustabile) skyservere.
 - Ingen Bluetooth, ingen re-registrering, appen og Tibber beholdes.
-- Ovnene trenger **ikke fast IP**: får en ovn ny adresse (DHCP), finner integrasjonen den
-  igjen automatisk ved å skanne nettet (/24) og kjenne den igjen på dens eget `localPassword`.
+- Integrasjonen snakker **bare** med ovnenes egne IP-adresser – den skanner aldri nettet.
+  Gi derfor ovnene en **fast DHCP-reservasjon** i ruteren. Får en ovn likevel ny IP:
+  slett integrasjonen og legg den til på nytt (henter nye adresser fra Adax-kontoen).
 
 ## Oppsett – henter alt automatisk
 Integrasjonen logger inn på Adax-kontoen din **én gang** for å hente hver ovns IP og
@@ -48,3 +49,8 @@ Bruk på eget ansvar.
 
 ## Lisens
 MIT © zanzei26
+
+## Merk
+Dette er et uoffisielt prosjekt og er ikke laget av eller tilknyttet Adax.
+Adax-navnet og -logoen tilhører Adax og brukes bare for å vise hvilke ovner
+integrasjonen er for.

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -11,7 +13,6 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .api import AdaxLocalDevice
 from .const import CONF_HEATERS, CONF_HOST, CONF_NAME, CONF_PASSWORD, CONF_UID, DOMAIN
 from .coordinator import AdaxLocalCoordinator
-from .discovery import AdaxHeaterLocator
 
 PLATFORMS: list[Platform] = [Platform.CLIMATE]
 
@@ -19,17 +20,15 @@ PLATFORMS: list[Platform] = [Platform.CLIMATE]
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Sett opp alle ovnene i en config entry."""
     session = async_get_clientsession(hass)
-    locator = AdaxHeaterLocator(session)
     coordinators: list[AdaxLocalCoordinator] = []
     for heater in entry.data[CONF_HEATERS]:
         device = AdaxLocalDevice(heater[CONF_HOST], heater[CONF_PASSWORD], session)
         name = heater.get(CONF_NAME) or heater[CONF_HOST]
         uid = heater.get(CONF_UID) or heater[CONF_HOST]
-        coordinator = AdaxLocalCoordinator(hass, entry, device, locator, uid, name)
-        # async_refresh (ikke first_refresh): en avslått ovn skal ikke blokkere de andre –
-        # entiteten vises som utilgjengelig til ovnen svarer.
-        await coordinator.async_refresh()
-        coordinators.append(coordinator)
+        coordinators.append(AdaxLocalCoordinator(hass, device, uid, name))
+    # Alle ovnene samtidig, og async_refresh (ikke first_refresh): en avslått ovn skal
+    # verken blokkere eller forsinke de andre – den vises som utilgjengelig til den svarer.
+    await asyncio.gather(*(c.async_refresh() for c in coordinators))
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinators
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

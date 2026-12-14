@@ -20,10 +20,12 @@ def auto_enable_custom_integrations(enable_custom_integrations):
     return
 
 
-def make_heater_app(password: str, state: dict) -> web.Application:
+def make_heater_app(password: str, state: dict, hits: list[str] | None = None) -> web.Application:
     """Minimal ovn: info uten auth, stat/set_temp med SHA1-signatur som på ekte ovner."""
 
     async def client(request: web.Request) -> web.Response:
+        if hits is not None:
+            hits.append(request.query.get("command", ""))
         q = request.query
         command = q["command"]
         if command == "info":
@@ -41,7 +43,7 @@ def make_heater_app(password: str, state: dict) -> web.Application:
     return app
 
 
-StartHeater = Callable[[str, str, dict], Awaitable[web.AppRunner]]
+StartHeater = Callable[..., Awaitable[web.AppRunner]]
 
 
 @pytest.fixture
@@ -51,8 +53,10 @@ async def heaters() -> AsyncIterator[StartHeater]:
     pytest_socket._remove_restrictions()
     runners: list[web.AppRunner] = []
 
-    async def start(ip: str, password: str, state: dict) -> web.AppRunner:
-        runner = web.AppRunner(make_heater_app(password, state))
+    async def start(
+        ip: str, password: str, state: dict, hits: list[str] | None = None
+    ) -> web.AppRunner:
+        runner = web.AppRunner(make_heater_app(password, state, hits))
         await runner.setup()
         await web.TCPSite(runner, ip, 80).start()
         runners.append(runner)
