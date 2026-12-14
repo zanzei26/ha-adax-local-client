@@ -1,0 +1,50 @@
+# Adax Local Client (Home Assistant)
+
+[![Validate](https://github.com/zanzei26/ha-adax-local-client/actions/workflows/validate.yaml/badge.svg)](https://github.com/zanzei26/ha-adax-local-client/actions/workflows/validate.yaml)
+[![hacs](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
+
+Lokal styring av **Adax WiFi-panelovner** i Home Assistant – **uten Adax-skyen**, og
+**uten å ofre Adax-appen eller Tibber-styringen**.
+
+Den offisielle `adax`-integrasjonen har en lokal modus, men den krever Bluetooth-paring
+som kobler ovnen *av* skyen (appen slutter å virke). Denne integrasjonen bruker i stedet
+den *samme* lokale protokollen som Adax-appen selv (`http://<ip>/client`), så ovnene kan
+styres lokalt samtidig som de fortsatt er registrert i skyen.
+
+## Hva den gir
+- `climate`-entitet per ovn med måltemperatur og live romtemperatur (lokal polling).
+- All styring går rett på ovnen over LAN – ingen avhengighet av Adax sine (ustabile) skyservere.
+- Ingen Bluetooth, ingen re-registrering, appen og Tibber beholdes.
+- Ovnene trenger **ikke fast IP**: får en ovn ny adresse (DHCP), finner integrasjonen den
+  igjen automatisk ved å skanne nettet (/24) og kjenne den igjen på dens eget `localPassword`.
+
+## Oppsett – henter alt automatisk
+Integrasjonen logger inn på Adax-kontoen din **én gang** for å hente hver ovns IP og
+lokale passord (`localPassword`), og setter så opp alle ovnene. Kontopassordet/nøkkelen
+lagres **aldri** – bare per-ovn `localPassword` (som trengs for lokal styring).
+
+1. HACS → tre prikker → **Custom repositories** → `https://github.com/zanzei26/ha-adax-local-client`, kategori *Integration* → installer → start HA på nytt.
+2. Innstillinger → Enheter og tjenester → **Legg til integrasjon** → «Adax Local Client».
+3. Velg innlogging:
+   - **Google:** åpne lenken som vises, logg inn, og lim inn JSON-svaret du havner på.
+   - **E-post/passord:** skriv inn Adax e-post og passord (helautomatisk).
+4. Alle ovnene legges til som lokale `climate`-enheter.
+
+## Manuell installasjon
+Kopier `custom_components/adax_local_client/` til `<config>/custom_components/` og start HA på nytt.
+
+## Protokoll (kort)
+```
+POST http://<ip>/client?command=set_temp&value=<grader×100>&time=<unix>
+Authorization: Basic base64( SHA1( "set_temp" + value + time + localPassword ) )
+```
+`command=stat` (signert) gir `currTemp`/`targTemp` i hundredeler grader. `command=info`
+krever ingen auth. `localPassword` hentes fra Adax-skyen ved oppsett (se
+`docs/finn-localpassword.md`). Reversert fra Adax-appen (com.slabs.smarthome), firmware 2.0.x.
+
+## Ansvarsfraskrivelse
+Uoffisiell, laget for interoperabilitet med egne ovner. Ikke tilknyttet Adax.
+Bruk på eget ansvar.
+
+## Lisens
+MIT © zanzei26

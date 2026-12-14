@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Adax Local Client",
+        "description": "Choose how to sign in to Adax once, so the integration can fetch each heater's local password and IP automatically.",
+        "menu_options": {
+          "google": "Sign in with Google (paste response)",
+          "email": "Sign in with e-mail and password"
+        }
+      },
+      "google": {
+        "title": "Adax – Google sign-in",
+        "description": "1. Open this URL in a browser and sign in with your Adax Google account:\n\n{url}\n\n2. You will land on a page showing JSON. Copy ALL of it and paste it below.",
+        "data": {
+          "response": "Pasted response (JSON)"
+        }
+      },
+      "email": {
+        "title": "Adax – e-mail sign-in",
+        "data": {
+          "email": "E-mail",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "auth": "Sign-in failed. Check your e-mail and password.",
+      "parse": "Could not read the pasted response. Copy the whole JSON from the result page.",
+      "cannot_connect": "Could not reach the Adax cloud. Try again later."
+    },
+    "abort": {
+      "already_configured": "This Adax account is already set up.",
+      "cannot_fetch": "Signed in, but could not fetch the heater list. Try again.",
+      "no_heaters": "No heaters with local support were found on this account."
+    }
+  }
+}

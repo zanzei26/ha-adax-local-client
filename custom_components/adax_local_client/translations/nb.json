@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Adax Local Client",
+        "description": "Velg hvordan du logger inn på Adax én gang, så integrasjonen kan hente hver ovns lokale passord og IP automatisk.",
+        "menu_options": {
+          "google": "Logg inn med Google (lim inn svar)",
+          "email": "Logg inn med e-post og passord"
+        }
+      },
+      "google": {
+        "title": "Adax – Google-innlogging",
+        "description": "1. Åpne denne lenken i en nettleser og logg inn med Google-kontoen din på Adax:\n\n{url}\n\n2. Du havner på en side som viser JSON. Kopier ALT og lim inn under.",
+        "data": {
+          "response": "Innlimt svar (JSON)"
+        }
+      },
+      "email": {
+        "title": "Adax – e-postinnlogging",
+        "data": {
+          "email": "E-post",
+          "password": "Passord"
+        }
+      }
+    },
+    "error": {
+      "auth": "Innlogging feilet. Sjekk e-post og passord.",
+      "parse": "Klarte ikke lese det innlimte svaret. Kopier hele JSON-en fra resultatsiden.",
+      "cannot_connect": "Får ikke kontakt med Adax-skyen. Prøv igjen senere."
+    },
+    "abort": {
+      "already_configured": "Denne Adax-kontoen er allerede satt opp.",
+      "cannot_fetch": "Logget inn, men klarte ikke hente ovnlista. Prøv igjen.",
+      "no_heaters": "Fant ingen ovner med lokal støtte på denne kontoen."
+    }
+  }
+}
