@@ -9,12 +9,28 @@ from __future__ import annotations
 
 import binascii
 import json
+import logging
 import struct
 from typing import Any
 
 import aiohttp
 
 from .const import CLOUD_BASE
+
+_LOGGER = logging.getLogger(__name__)
+
+
+def _describe(item: Any) -> Any:
+    """Beskriv et ovn-element uten hemmeligheter (aldri IP- eller passordverdier)."""
+    if not isinstance(item, dict):
+        return type(item).__name__
+    return {
+        "keys": sorted(item),
+        "has_ip": bool(item.get("ip")),
+        "has_localPassword": bool(item.get("localPassword")),
+        "plugTargetState": item.get("plugTargetState"),
+        "plugScheduleId": item.get("plugScheduleId"),
+    }
 
 
 class AdaxCloudError(Exception):
@@ -108,14 +124,16 @@ class AdaxCloud:
         raw = _unwrap(await self._post(f"/rest/heaters/list/2/{login_id}", {"signature": sig}))
         if isinstance(raw, dict):
             raw = [raw]
+        items = raw if isinstance(raw, list) else []
         out: list[dict] = []
-        for h in raw or []:
+        for h in items:
             if not isinstance(h, dict):
                 continue
             ip = h.get("ip")
             pw = h.get("localPassword")
-            # plugger (Kaffetrakteren o.l.) har plugTargetState og styres ikke som climate
-            is_plug = "plugTargetState" in h or "plugScheduleId" in h
+            # Plugger (kaffetrakter o.l.) har plugTargetState satt og styres ikke som climate.
+            # Sjekk verdien, ikke bare om feltet finnes: skyen kan sende feltet som null for ovner.
+            is_plug = h.get("plugTargetState") is not None or h.get("plugScheduleId") is not None
             if ip and pw and not is_plug:
                 out.append(
                     {
@@ -125,4 +143,11 @@ class AdaxCloud:
                         "id": h.get("id"),
                     }
                 )
+        if not out:
+            _LOGGER.warning(
+                "Adax-skyen svarte, men ingen ovner kunne brukes lokalt. Svar-type: %s, "
+                "elementer: %s",
+                type(raw).__name__,
+                [_describe(h) for h in items],
+            )
         return out
