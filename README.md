@@ -31,6 +31,10 @@ lagres **aldri** – bare per-ovn `localPassword` (som trengs for lokal styring)
    - **E-post/passord:** skriv inn Adax e-post og passord (helautomatisk).
 4. Alle ovnene legges til som lokale `climate`-enheter.
 
+## Feilsøking
+Innstillinger → Enheter og tjenester → Adax Local Client → ⋮ → **Last ned diagnostikk**
+gir ferske, rå `info`- og `stat`-svar fra hver ovn (passord fjernet).
+
 ## Manuell installasjon
 Kopier `custom_components/adax_local_client/` til `<config>/custom_components/` og start HA på nytt.
 
@@ -44,13 +48,9 @@ krever ingen auth. `localPassword` hentes fra Adax-skyen ved oppsett (se
 `docs/finn-localpassword.md`). Reversert fra Adax-appen (com.slabs.smarthome), firmware 2.0.x.
 
 ## Ansvarsfraskrivelse
-Uoffisiell, laget for interoperabilitet med egne ovner. Ikke tilknyttet Adax.
+Uoffisiell, laget for interoperabilitet med egne ovner. Ikke laget av eller tilknyttet Adax;
+Adax-navnet og -logoen tilhører Adax og brukes bare for å vise hvilke ovner det gjelder.
 Bruk på eget ansvar.
 
 ## Lisens
 MIT © zanzei26
-
-## Merk
-Dette er et uoffisielt prosjekt og er ikke laget av eller tilknyttet Adax.
-Adax-navnet og -logoen tilhører Adax og brukes bare for å vise hvilke ovner
-integrasjonen er for.
