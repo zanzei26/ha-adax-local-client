@@ -5,6 +5,7 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import AdaxLocalDevice
@@ -41,3 +42,23 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id, None)
     return unload_ok
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: ConfigEntry, device_entry: dr.DeviceEntry
+) -> bool:
+    """La brukeren slette én enhet (f.eks. en smartplugg som ble valgt ved oppsett)."""
+    uids = {ident for domain, ident in device_entry.identifiers if domain == DOMAIN}
+    current = entry.data[CONF_HEATERS]
+    heaters = [h for h in current if (h.get(CONF_UID) or h[CONF_HOST]) not in uids]
+    if len(heaters) == len(current):
+        return True  # enheten finnes ikke lenger i oppføringen: trygg å fjerne
+    if not heaters:
+        return False  # siste ovn: slett heller hele integrasjonen
+    hass.config_entries.async_update_entry(
+        entry,
+        title=f"Adax lokal ({len(heaters)} ovner)",
+        data={**entry.data, CONF_HEATERS: heaters},
+    )
+    hass.config_entries.async_schedule_reload(entry.entry_id)
+    return True
