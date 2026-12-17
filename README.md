@@ -19,6 +19,14 @@ styres lokalt samtidig som de fortsatt er registrert i skyen.
   Gi derfor ovnene en **fast DHCP-reservasjon** i ruteren. Får en ovn likevel ny IP:
   slett integrasjonen og legg den til på nytt (henter nye adresser fra Adax-kontoen).
 
+## Hva den *ikke* gir
+- **Ingen effekt (W) eller energi (kWh).** Ovnens lokale API sier ikke om varmen står på.
+  `stat`-svaret har feltene `pow` og `energ`, men de er udokumenterte og alltid `0`
+  (målt på firmware 2.0.2.29). Andre lokale Adax-prosjekter har funnet det samme.
+- **Ingen «varmer nå»-status** (`hvac_action`) av samme grunn – heller ukjent enn feil.
+- Vil du ha forbruk per ovn: bruk en stikkontakt med strømmåling foran ovnen, eller Adax
+  sin sky (som oppgir kWh per time; Adax sier ikke om tallene er målt eller beregnet).
+
 ## Oppsett – henter alt automatisk
 Integrasjonen logger inn på Adax-kontoen din **én gang** for å hente hver ovns IP og
 lokale passord (`localPassword`), og setter så opp alle ovnene. Kontopassordet/nøkkelen
@@ -46,6 +54,11 @@ Authorization: Basic base64( SHA1( "set_temp" + value + time + localPassword ) )
 `command=stat` (signert) gir `currTemp`/`targTemp` i hundredeler grader. `command=info`
 krever ingen auth. `localPassword` hentes fra Adax-skyen ved oppsett (se
 `docs/finn-localpassword.md`). Reversert fra Adax-appen (com.slabs.smarthome), firmware 2.0.x.
+
+Merk: Adax dokumenterer et *annet* lokalt API (HTTPS port 443, `/api`, med en nøkkel som
+settes ved Bluetooth-registrering). Det krever ny Bluetooth-paring, som er akkurat det
+denne integrasjonen unngår, så det brukes ikke her. `/client` over HTTP port 80 er det
+Adax-appen selv bruker, og det er det som virker på ovnene som er testet.
 
 ## Ansvarsfraskrivelse
 Uoffisiell, laget for interoperabilitet med egne ovner. Ikke laget av eller tilknyttet Adax;

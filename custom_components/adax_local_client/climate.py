@@ -7,7 +7,6 @@ from typing import Any
 from homeassistant.components.climate import (
     ClimateEntity,
     ClimateEntityFeature,
-    HVACAction,
     HVACMode,
 )
 from homeassistant.config_entries import ConfigEntry
@@ -25,6 +24,11 @@ from .coordinator import AdaxLocalCoordinator
 # Under dette regnes ovnen som "av" (frostvakt). Effektvakta bruker 5 °C.
 OFF_TEMP = 5.0
 
+# HA 2026.x innførte native_*-navn for temperatur i klima-entiteter; de gamle
+# navnene slutter å virke i HA 2027.11. Eldre HA kjenner ikke de nye, så vi
+# velger variant etter hva den installerte HA-en har.
+_NATIVE_TEMPS = hasattr(ClimateEntity, "native_current_temperature")
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
@@ -38,7 +42,6 @@ class AdaxLocalClimate(CoordinatorEntity[AdaxLocalCoordinator], ClimateEntity):
 
     _attr_has_entity_name = True
     _attr_name = None
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_hvac_modes = [HVACMode.HEAT, HVACMode.OFF]
     _attr_supported_features = (
         ClimateEntityFeature.TARGET_TEMPERATURE
@@ -68,14 +71,32 @@ class AdaxLocalClimate(CoordinatorEntity[AdaxLocalCoordinator], ClimateEntity):
         return t / 100 if isinstance(t, (int, float)) else None
 
     @property
-    def current_temperature(self) -> float | None:
+    def _curr(self) -> float | None:
         data = self.coordinator.data or {}
         t = data.get("currTemp")
         return t / 100 if isinstance(t, (int, float)) else None
 
-    @property
-    def target_temperature(self) -> float | None:
-        return self._targ
+    if _NATIVE_TEMPS:
+        _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+
+        @property
+        def native_current_temperature(self) -> float | None:
+            return self._curr
+
+        @property
+        def native_target_temperature(self) -> float | None:
+            return self._targ
+
+    else:
+        _attr_temperature_unit = UnitOfTemperature.CELSIUS
+
+        @property
+        def current_temperature(self) -> float | None:
+            return self._curr
+
+        @property
+        def target_temperature(self) -> float | None:
+            return self._targ
 
     @property
     def hvac_mode(self) -> HVACMode:
@@ -84,13 +105,8 @@ class AdaxLocalClimate(CoordinatorEntity[AdaxLocalCoordinator], ClimateEntity):
             return HVACMode.OFF
         return HVACMode.HEAT
 
-    @property
-    def hvac_action(self) -> HVACAction | None:
-        data = self.coordinator.data or {}
-        pow_w = data.get("pow")
-        if pow_w is None:
-            return None
-        return HVACAction.HEATING if pow_w > 0 else HVACAction.IDLE
+    # Ingen hvac_action: ovnens lokale API sier ikke om reléet er på. Feltene
+    # pow/energ i stat-svaret er udokumenterte og alltid 0, så de kan ikke brukes.
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         temp = kwargs.get(ATTR_TEMPERATURE)
