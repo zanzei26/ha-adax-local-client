@@ -108,7 +108,10 @@ class AdaxLocalDevice:
         return await self._request("info", signed=False)
 
     async def status(self) -> dict:
-        """Les status: currTemp/targTemp i hundredeler grader (+ energ, pow)."""
+        """Les status: currTemp/targTemp i hundredeler grader.
+
+        Svaret har også energ/pow, men de er udokumenterte og alltid 0.
+        """
         data = await self._request("stat")
         if not isinstance(data, dict):
             raise AdaxLocalError(f"Uventet stat-svar fra {self._host}: {data!r}")
